@@ -1,0 +1,1 @@
+create table if not exists public.rqs_cards (user_id uuid primary key references public.users(id) on delete cascade, reference text not null check (reference ~ '^RQS-[A-Z0-9]{4,24}$'), expiry text); alter table public.rqs_cards enable row level security;
