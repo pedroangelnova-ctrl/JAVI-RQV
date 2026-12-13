@@ -71,7 +71,8 @@ const account = async id => {
   const user = await run(db.from('users').select('id,name,username,tag,lang,card_requested_at').eq('id', id).single());
   const movements = await run(db.from('movements').select('*').eq('user_id', id).order('created_at', { ascending: false }));
   const balance = movements.filter(m => m.status === 'ok').reduce((t, m) => t + Math.round(m.amount * 100), 0) / 100;
-  const card = await run(db.from('rqs_cards').select('reference,expiry').eq('user_id',id).maybeSingle());
+  const {data:card,error:cardError} = await db.from('rqs_cards').select('reference,expiry').eq('user_id',id).maybeSingle();
+  if(cardError && !['42P01','PGRST205'].includes(cardError.code)) throw cardError;
   return { user, movements, balance, card: card ? { last4:card.reference.slice(-4), ready:!!card.expiry } : null };
 };
 app.get('/api/me', auth('user'), wrap(async (req, res) => {
