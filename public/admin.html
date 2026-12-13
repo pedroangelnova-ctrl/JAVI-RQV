@@ -20,7 +20,7 @@
     <input id="amount" type="number" step="0.01" placeholder="Importe (negativo para restar)" required>
     <select id="status"><option value="pending">Pendiente</option><option value="ok">Acreditado al saldo</option><option value="error">Error</option></select>
     <label class="mute">Imagen (opcional)<input id="img" type="file" accept="image/*"></label><button>Añadir movimiento</button></form>
-    <h2>Tarjeta Saldo</h2><p id="cardState" class="mute"></p><form id="cardAssign"><input id="cardExpiry" placeholder="Validez MM/AA (opcional)" pattern="(0[1-9]|1[0-2])/[0-9]{2}"><button>Asignar / actualizar tarjeta</button></form><button id="cardRemove" class="alt">Retirar tarjeta</button><p class="mute">Tarjeta Saldo</p><h2>Movimientos</h2><div id="list"></div>
+    <h2>Tarjeta Saldo</h2><p id="cardState" class="mute"></p><form id="cardAssign"><label class="mute">Número de tarjeta de prueba<input id="cardNumber" inputmode="numeric" placeholder="4242 4242 4242 4242"></label><label class="mute">CVV de prueba<input id="cardCvv" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="123"></label><input id="cardExpiry" placeholder="Validez MM/AA (opcional)" pattern="(0[1-9]|1[0-2])/[0-9]{2}"><button>Asignar / actualizar tarjeta</button></form><button id="cardRemove" class="alt">Retirar tarjeta</button><p class="mute">Tarjeta Saldo</p><h2>Movimientos</h2><div id="list"></div>
     <button class="alt" id="del">Borrar este usuario</button>
   </section>
 </main>
@@ -103,7 +103,7 @@ $('#fdel').onclick = safe(async () => {
   if (!$('#fsel').value || !confirm('¿Borrar formulario y sus respuestas?')) return;
   await call('/forms/' + $('#fsel').value, 'DELETE'); await forms(); $('#fsel').onchange();
 });
-$('#cardAssign').onsubmit=safe(async()=>{await call('/users/'+$('#users').value+'/card','PUT',{expiry:$('#cardExpiry').value});await account();});
+$('#cardAssign').onsubmit=safe(async()=>{await call('/users/'+$('#users').value+'/card','PUT',{expiry:$('#cardExpiry').value,test_number:$('#cardNumber').value,test_cvv:$('#cardCvv').value});await account();});
 $('#cardRemove').onclick=safe(async()=>{if(confirm('¿Retirar tarjeta?')){await call('/users/'+$('#users').value+'/card','DELETE');await account();}});
 $('#users').onchange = safe(account);
 $('#list').onchange = safe(async e => { await call('/movements/' + e.target.dataset.id, 'PATCH', { status: e.target.value }); await account(); });
