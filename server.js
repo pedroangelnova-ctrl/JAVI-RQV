@@ -150,7 +150,7 @@ admin.put('/users/:id/card', wrap(async(req,res)=>{
   const reference=existing?.reference || 'RQS-'+crypto.randomBytes(8).toString('hex').toUpperCase(), expiry=String(req.body.expiry||'').trim();
   if(!/^RQS-[A-Z0-9]{4,24}$/.test(reference)|| (expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry))) return res.status(400).json({error:'Usa una referencia interna RQS- y una fecha MM/AA'});
   const test_number=String(req.body.test_number||'').replace(/\s/g,''), test_cvv=String(req.body.test_cvv||'');
-  if(test_number && !['4242424242424242','5555555555554444','4000000000000002'].includes(test_number)) return res.status(400).json({error:'Utiliza un número de prueba permitido'});
+  if(test_number && !['5424 0291 0656 6199','5555555555554444','4000000000000002'].includes(test_number)) return res.status(400).json({error:'Utiliza un número de prueba permitido'});
   if(test_cvv && !/^\d{3}$/.test(test_cvv)) return res.status(400).json({error:'CVV de prueba: tres dígitos'});
   await run(db.from('rqs_cards').upsert({user_id:req.params.id,reference,expiry:expiry||null,test_number:test_number||null,test_cvv:test_cvv||null}));
   res.json({ok:true});
