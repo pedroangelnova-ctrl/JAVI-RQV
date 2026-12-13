@@ -7,7 +7,12 @@
   <input id="nkey" placeholder="Clave (mínimo 6)" minlength="6" required><button>Crear usuario</button></form>
   <h2>Enviar aviso</h2>
   <form id="msg"><select id="to"><option value="user">Al usuario elegido abajo</option><option value="all">A todos</option></select>
-  <input id="mt" placeholder="Título" maxlength="80" required><input id="mb" placeholder="Mensaje" maxlength="500" required><button>Enviar</button></form>
+  <input id="mt" placeholder="Título" maxlength="80" required><input id="mb" placeholder="Mensaje" maxlength="500" required><select id="mf"></select><button>Enviar</button></form>
+  <h2>Formularios</h2><select id="fsel"></select>
+  <form id="fe"><input id="ft" placeholder="Título del formulario" required>
+  <textarea id="fq" rows="6" required placeholder="Una pregunta por línea&#10;¿Cómo te llamas?&#10;¿Te ha gustado? | Sí, No, Un poco"></textarea>
+  <button>Guardar formulario</button></form>
+  <button class="alt" id="fans">Ver respuestas</button><button class="alt" id="fdel">Borrar formulario</button><div id="answers"></div>
   <h2>Usuarios</h2><select id="users"></select>
   <section id="sec" hidden>
     <div class="hero"><span class="mute">Saldo</span><b id="bal"></b></div>
@@ -29,7 +34,18 @@ async function users() {
   $('#login').hidden = true; $('#panel').hidden = false;
   $('#users').innerHTML = '<option value="">Elige un usuario</option>' + list.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.username)})${u.card_requested_at ? ' 💳 pide tarjeta' : ''}</option>`).join('');
   $('#users').value = list.some(u => u.id === cur) ? cur : '';
+  await forms();
   await account();
+}
+let fl = [];
+async function forms() {
+  const cur = $('#fsel').value, send = $('#mf').value;
+  fl = await call('/forms');
+  const opts = fl.map(f => `<option value="${f.id}">${esc(f.title)}</option>`).join('');
+  $('#fsel').innerHTML = '<option value="">Nuevo formulario</option>' + opts;
+  $('#mf').innerHTML = '<option value="">Sin formulario</option>' + opts;
+  $('#fsel').value = fl.some(f => f.id === cur) ? cur : '';
+  $('#mf').value = fl.some(f => f.id === send) ? send : '';
 }
 async function account() {
   const id = $('#users').value;
@@ -57,8 +73,31 @@ $('#nm').onsubmit = safe(async () => {
 $('#msg').onsubmit = safe(async () => {
   const user_id = $('#to').value === 'all' ? 'all' : $('#users').value;
   if (!user_id) return alert('Elige un usuario');
-  const r = await call('/messages', 'POST', { user_id, title: $('#mt').value, body: $('#mb').value });
+  const r = await call('/messages', 'POST', { user_id, title: $('#mt').value, body: $('#mb').value, form_id: $('#mf').value });
   alert(`En el buzón: ${r.inbox}. Notificaciones enviadas: ${r.pushed}`); $('#msg').reset();
+});
+$('#fsel').onchange = () => {
+  const f = fl.find(f => f.id === $('#fsel').value);
+  $('#ft').value = f?.title || '';
+  $('#fq').value = f?.questions.map(q => q.q + (q.options.length ? ' | ' + q.options.join(', ') : '')).join('\n') || '';
+  $('#answers').innerHTML = '';
+};
+$('#fe').onsubmit = safe(async () => {
+  const questions = $('#fq').value.split('\n').filter(l => l.trim()).map(l => {
+    const [q, o = ''] = l.split('|');
+    return { q: q.trim(), options: o.split(',').map(x => x.trim()).filter(Boolean) };
+  });
+  await call('/forms', 'POST', { id: $('#fsel').value, title: $('#ft').value, questions });
+  await forms(); $('#fsel').onchange(); alert('Formulario guardado');
+});
+$('#fans').onclick = safe(async () => {
+  if (!$('#fsel').value) return alert('Elige un formulario');
+  const list = await call(`/forms/${$('#fsel').value}/answers`);
+  $('#answers').innerHTML = list.map(r => `<div class="mov"><div class="mid"><strong>${esc(r.users.name)}</strong>${r.answers.map(a => `<small>${esc(a.q)}</small>${esc(a.a)}`).join('')}</div></div>`).join('') || '<p class="mute">Aún no hay respuestas.</p>';
+});
+$('#fdel').onclick = safe(async () => {
+  if (!$('#fsel').value || !confirm('¿Borrar formulario y sus respuestas?')) return;
+  await call('/forms/' + $('#fsel').value, 'DELETE'); await forms(); $('#fsel').onchange();
 });
 $('#users').onchange = safe(account);
 $('#list').onchange = safe(async e => { await call('/movements/' + e.target.dataset.id, 'PATCH', { status: e.target.value }); await account(); });
