@@ -42,3 +42,8 @@
 .wallet-details-grid{gap:24px;margin-top:8px}
 .wallet-copy{width:auto;margin:8px 0 0;padding:6px 12px;border-radius:12px;background:#ffffff30;font-size:12px}
 .wallet-card.revealed{min-height:250px}
+
+/* RQS identity rather than an unverified payment network mark */
+#card::before,.wallet-card::before{content:"RQS";background:none;width:auto;height:auto;color:#fff;font-size:18px;font-weight:800;letter-spacing:-.04em;right:17px;bottom:15px}
+@media(min-width:620px){.wallet-modal{left:0;right:0;margin-inline:auto;transform:none}}
+.wallet-card.revealed .wallet-details{animation:rqs-fade .22s ease both}
