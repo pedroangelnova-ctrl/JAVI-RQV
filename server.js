@@ -22,7 +22,7 @@ const auth = role => (req, res, next) => {
   const [p, s] = (req.headers.authorization || '').replace('Bearer ', '').split('.');
   if (p && s && same(s, hmac(p))) {
     const d = JSON.parse(Buffer.from(p, 'base64url'));
-    if (d.role === role && d.exp > Date.now()) { req.session = d; return next(); }
+    if (d.role === role && d.exp > Date.now() && (role !== 'user' || d.pinVerified === true)) { req.session = d; return next(); }
   }
   res.status(401).json({ error: 'Sesión caducada' });
 };
@@ -49,9 +49,24 @@ app.post('/api/login', limit, wrap(async (req, res) => {
   const u = await run(db.from('users').select('*').eq('username', String(username).trim().toLowerCase()).maybeSingle());
   if (!u || !same(hash(String(key), u.key_hash.split(':')[0]), u.key_hash))
     return res.status(401).json({ error: 'Usuario o clave incorrectos' });
-  res.json({ token: sign({ role: 'user', id: u.id }, 30) });
+  res.json({ token: sign({ role: 'pin', id: u.id }, 5/1440), setup: !u.pin_hash });
 }));
 
+app.post('/api/pin', auth('pin'), limit, wrap(async (req,res) => {
+  const pin = String(req.body.pin || '');
+  if (!/^\d{6}$/.test(pin)) return res.status(400).json({error:'Introduce seis números'});
+  const u = await run(db.from('users').select('pin_hash,pin_locked_until').eq('id',req.session.id).single());
+  if (u.pin_locked_until && Date.parse(u.pin_locked_until)>Date.now()) return res.status(429).json({error:'PIN bloqueado temporalmente'});
+  if (!u.pin_hash) {
+    if (pin !== String(req.body.confirm || '')) return res.status(400).json({error:'Los PIN no coinciden'});
+    const updated = await run(db.from('users').update({pin_hash:hash(hmac(pin))}).eq('id',req.session.id).is('pin_hash',null).select('id'));
+    if (!updated.length) return res.status(409).json({error:'Vuelve a iniciar sesión'});
+  } else if (!same(hash(hmac(pin),u.pin_hash.split(':')[0]),u.pin_hash)) {
+    await run(db.from('users').update({pin_locked_until:new Date(Date.now()+30000).toISOString()}).eq('id',req.session.id));
+    return res.status(401).json({error:'PIN incorrecto. Espera 30 segundos'});
+  }
+  res.json({token:sign({role:'user',id:req.session.id,pinVerified:true},1/24)});
+}));
 const account = async id => {
   const user = await run(db.from('users').select('id,name,username,tag,lang,card_requested_at').eq('id', id).single());
   const movements = await run(db.from('movements').select('*').eq('user_id', id).order('created_at', { ascending: false }));

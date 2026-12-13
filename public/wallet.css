@@ -1,0 +1,38 @@
+
+/* Tarjeta estilo Wallet */
+.widget{background:#12152b;padding:24px 18px 22px}
+#card{width:min(100%,290px);aspect-ratio:1.6;border-radius:17px;margin-bottom:16px;background:radial-gradient(ellipse at 82% 100%,#6a23ff88,transparent 36%),linear-gradient(125deg,#030620,#071dd1 48%,#010219);box-shadow:none;text-align:left}
+#card::after{width:125%;height:100%;left:-24%;top:22%;border-top:13px solid #9de0ffb3;transform:rotate(9deg);filter:blur(8px);animation:none}
+#card b{right:18px;top:10px;font-size:26px;letter-spacing:-.08em}
+#card span{font-size:13px;font-weight:600}
+#card::before,.wallet-card::before{content:"";position:absolute;right:13px;bottom:15px;width:62px;height:40px;background:radial-gradient(circle at 29% 50%,#eb001b 0 46%,transparent 48%),radial-gradient(circle at 71% 50%,#f79e1b 0 46%,transparent 48%);z-index:3}
+#card b,#card span{z-index:2}
+#card:hover{filter:brightness(1.05)}
+.wallet-modal{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:linear-gradient(160deg,#03033a 0%,#06269a 25%,#131326 52%,#202020 73%);color:white;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+.wallet-modal[hidden]{display:none}
+.wallet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+.wallet-back,.wallet-help{width:46px;height:46px;border-radius:50%;background:#ffffff24;font-size:26px;margin:0;padding:0}
+.wallet-help{font-size:22px}
+.wallet-top-right{display:flex;align-items:center;gap:12px}
+.wallet-add{width:auto;border-radius:30px;background:#ffffffec;color:#bbb;padding:13px 22px;margin:0}
+.wallet-card{position:relative;overflow:hidden;min-height:218px;aspect-ratio:1.6;border-radius:18px;background:radial-gradient(ellipse at 90% 95%,#6b30ff 0%,transparent 35%),linear-gradient(120deg,#020324,#071dd0 58%,#010324);padding:19px 18px;box-shadow:0 12px 35px #02021a80}
+.wallet-card:after{content:"";position:absolute;left:-18%;top:29%;width:135%;height:65%;border-radius:50%;border-top:17px solid #addcffc4;transform:rotate(10deg);filter:blur(10px)}
+.wallet-card>*{position:relative;z-index:4}
+.wallet-title{font-size:23px;font-weight:600}
+.wallet-tag{position:absolute;right:17px;top:19px;background:#f6f6f0;color:#171717;border-radius:20px;padding:7px 12px;font-size:13px}
+.wallet-last{position:absolute;bottom:19px;left:18px;font-size:24px;letter-spacing:1px}
+.wallet-card.revealed .wallet-title{display:none}
+.wallet-details{position:absolute;left:18px;right:18px;top:46%;transform:translateY(-28%);font-variant-numeric:tabular-nums}
+.wallet-details small{color:#c4c4d2;display:block;font-size:12px}
+.wallet-number{font-size:clamp(17px,5vw,25px);letter-spacing:.025em;white-space:nowrap}
+.wallet-details-grid{display:flex;gap:42px;margin-top:18px}
+.wallet-details-grid strong{font-size:21px;font-weight:500}
+.wallet-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:23px 0}
+.wallet-tool{display:flex;flex-direction:column;align-items:center;gap:9px;background:transparent;padding:0;margin:0;font-size:14px;font-weight:500}
+.wallet-tool span{display:grid;place-items:center;background:#606076;width:56px;height:56px;border-radius:50%;font-size:25px}
+.wallet-tool:disabled{opacity:.5}
+.wallet-empty{background:#ffffff14;border-radius:25px;text-align:center;padding:24px;color:#c5c5ce}
+.wallet-note{color:#c5c5d0;text-align:center;font-size:13px;margin:12px 10px}
+.wallet-status{color:#fca5a5;text-align:center;min-height:22px;font-size:13px;margin:8px 0}
+.wallet-modal button:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(min-width:620px){.wallet-modal{left:50%;right:auto;width:480px;transform:translateX(-50%);box-shadow:0 0 0 100vmax #000c}}

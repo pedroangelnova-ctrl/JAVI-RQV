@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"><title>RQS</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/wallet.css"><title>RQS</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <form id="login">
   <h1>RQS</h1><p class="mute">Reward Quests System</p>
   <input id="u" placeholder="Usuario" autocapitalize="none" autocomplete="username" required>
@@ -17,15 +17,15 @@
   <div id="chips"><button data-f="" class="on">Todos</button><button data-f="ok">Acreditados</button><button data-f="pending">Pendientes</button><button data-f="error">Error</button></div>
   <section class="box"><div id="list"></div><button id="all" hidden></button></section>
   <section class="widget">
-    <button id="card" aria-label="Tarjeta RQS"><b>RQS</b><span>Recompensas</span></button>
+    <button id="card" aria-label="Abrir tarjeta virtual RQS"><b>R</b><span>•• 6199</span></button>
     <p id="cname"></p><p class="mute" id="cid"></p>
     <button id="req"></button>
   </section>
 </main>
 <dialog id="sheet"></dialog>
-<script src="/common.js"></script>
+<script src="/common.js"></script><script defer src="/wallet.js"></script>
 <script>
-let token = localStorage.getItem('rqs'), last = '';
+let token = null, last = '';
 const show = on => { $('#dash').hidden = !on; $('#login').hidden = on; };
 function logout() { token = null; last = ''; value = 0; $('#sheet').close(); localStorage.removeItem('rqs'); show(false); }
 async function load() {
@@ -44,16 +44,21 @@ async function load() {
     $('#req').textContent = t(me.card_requested_at ? 'Se ha solicitado' : 'Solicitar tarjeta física');
     $('#req').disabled = !!me.card_requested_at;
     count(d.balance);
-    $('#cname').textContent = d.user.name.split(' ')[0] + ' · Quest';
-    $('#cid').textContent = 'ID ' + d.user.id.slice(0, 4).toUpperCase();
+    $('#cname').textContent = d.user.name.split(' ')[0] + ' · Pulse';
+    $('#cid').textContent = '•• ' + '6199';
     movs = d.movements; paint(true);
   } catch (e) { if (e.status === 401) logout(); }
 }
 $('#login').onsubmit = async e => {
   e.preventDefault(); $('#msg').textContent = '';
   try {
-    ({ token } = await api('/login', '', 'POST', { username: $('#u').value, key: $('#k').value }));
-    localStorage.setItem('rqs', token); $('#k').value = ''; load();
+    const p = await api('/login', '', 'POST', { username: $('#u').value, key: $('#k').value });
+    $('#k').value = '';
+    open('<h2>'+ (p.setup?'Crea tu PIN':'Introduce tu PIN') +'</h2><form id="pinForm"><input id="pinValue" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" required>'+ (p.setup?'<input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Confirma el PIN" required>':'') +'<button>Continuar</button><p id="pinError" role="alert"></p></form>');
+    $('#pinForm').onsubmit = async ev => {ev.preventDefault();try {
+      const result = await api('/pin',p.token,'POST',{pin:$('#pinValue').value,confirm:$('#pinConfirm')?.value});
+      token=result.token; $('#sheet').close(); $('#sheet').innerHTML=''; load();
+    } catch(err){$('#pinError').textContent=err.message;}};
   } catch (err) { $('#msg').textContent = err.message; }
 };
 let movs = [], full = false;
@@ -152,9 +157,7 @@ $('#gear').onclick = () => {
   };
 };
 $('#req').onclick = async () => { try { await api('/card', token, 'POST'); await load(); } catch (e) { alert(e.message); } };
-$('#card').onclick = () => $('#card').animate(
-  [{ transform: 'perspective(600px) rotateY(0)' }, { transform: 'perspective(600px) rotateY(360deg)' }],
-  { duration: calm ? 0 : 800, easing: 'ease-in-out' });
+
 $('#ref').onclick = async () => {
   $('#ref i').animate({ rotate: ['0deg', '360deg'] }, calm ? 0 : 600);
   await load(); paint(true);
