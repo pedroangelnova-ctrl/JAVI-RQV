@@ -3,7 +3,7 @@
 let cardVisible=false;
 function cardLastFour(){
   // Identificador de ejemplo visual, no número de pago.
-  return '6199';
+  return me?.card?.last4 || '';
 }
 function walletMarkup(){
   return `<section class="wallet-modal" id="walletModal" role="dialog" aria-modal="true" aria-label="Tarjeta virtual" hidden>
@@ -11,7 +11,7 @@ function walletMarkup(){
     <div class="wallet-top-right"><button class="wallet-help" id="walletHelp" aria-label="Ayuda">?</button><button class="wallet-add" disabled>＋ Añadir</button></div></div>
     <div class="wallet-card" id="walletCard">
       <strong class="wallet-title" id="walletName"></strong><span class="wallet-tag">Virtual</span>
-      <span class="wallet-last">•• ${cardLastFour()}</span>
+      <span class="wallet-last">•• </span>
       <div class="wallet-details" id="walletDetails" hidden></div>
     </div>
     <div class="wallet-tools">
@@ -25,9 +25,12 @@ function walletMarkup(){
   </section>`;
 }
 document.body.insertAdjacentHTML('beforeend',walletMarkup());
-function closeWallet(){cardVisible=false;$('#walletModal').hidden=true;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');}
+function closeWallet(){cardVisible=false;$('#walletModal').hidden=true;$('#walletDetails').hidden=true;$('#walletDetails').textContent='';$('#walletCard').classList.remove('revealed');}
 function openWallet(){
   cardVisible=false;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');
+  if(!me?.card)return;
+  $('.wallet-last').textContent='•• '+cardLastFour();
+  $('#walletReveal').hidden=!me.card.ready;
   $('#walletName').textContent=(me?.name||'Javier').split(' ')[0];
   $('#walletStatus').textContent='';
   $('#walletReveal strong').textContent='Mostrar datos';
@@ -41,12 +44,13 @@ $('#walletMore').onclick=()=>{$('#walletStatus').textContent='No hay más opcion
 $('#walletReveal').onclick=async()=>{
  if(cardVisible){cardVisible=false;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');$('#walletReveal strong').textContent='Mostrar datos';return;}
  $('#walletStatus').textContent='';
- // WebAuthn con Face ID requiere credenciales passkey registradas y un servidor que verifique el challenge.
- // No usamos navigator.credentials.get() sin challenge, ni fingimos una autenticación con un diálogo JS.
- if(!window.PublicKeyCredential || !window.isSecureContext){
-   $('#walletStatus').textContent='Face ID no está disponible en este navegador o conexión.';
-   return;
- }
- $('#walletStatus').textContent='Face ID requiere configurar passkeys verificadas en el servidor. No se mostrarán datos sin autenticación.';
+ const pin=prompt('Introduce tu PIN RQS de seis dígitos');
+ if(!pin)return;
+ try{
+  const d=await api('/card/details',token,'POST',{pin});
+  if($('#walletModal').hidden)return;
+  $('#walletDetails').innerHTML='<small>Referencia RQS</small><div class="wallet-number">'+esc(d.reference)+'</div><small>Fecha de validez</small><strong>'+esc(d.expiry)+'</strong>';
+  $('#walletDetails').hidden=false;$('#walletCard').classList.add('revealed');cardVisible=true;$('#walletReveal strong').textContent='Ocultar datos';
+ }catch(e){$('#walletStatus').textContent=e.message;}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeWallet();});
