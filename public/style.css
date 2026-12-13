@@ -50,3 +50,13 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
 dialog[open]{animation:up .3s ease-out}
 @keyframes up{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}button,.mov{transition:none}}
+
+/* Widget tarjeta */
+.widget{margin-top:14px;padding:26px 16px 20px;border-radius:32px;background:#10201f;text-align:center}
+#card{position:relative;overflow:hidden;display:block;width:230px;aspect-ratio:1.6;margin:0 auto 18px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#032b2a,#0c7c70 60%,#04201f)}
+#card::after{content:"";position:absolute;width:150%;height:150%;left:-45%;top:34%;border-radius:50%;border-top:12px solid #7fffd4aa;filter:blur(5px);animation:glow 4s ease-in-out infinite alternate}
+@keyframes glow{to{transform:translate(14%,-10%)}}
+#card b{position:absolute;top:14px;right:16px;font-size:22px;font-weight:800}
+#card span{position:absolute;left:16px;bottom:12px;font-size:12px;z-index:1}
+#cname{font-size:20px}
+@media(prefers-reduced-motion:reduce){#card::after{animation:none}}
