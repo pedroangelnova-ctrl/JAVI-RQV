@@ -61,6 +61,11 @@ dialog[open]{animation:up .3s ease-out}
 #cname{font-size:20px}
 @media(prefers-reduced-motion:reduce){#card::after{animation:none}}
 
+header p{flex:1}header small{display:block}
+header button{position:relative;width:42px;height:42px;padding:0;margin:0;border-radius:50%;background:#ffffff1f}
+sup{position:absolute;top:-4px;right:-4px;min-width:18px;border-radius:9px;background:var(--red);font-size:11px;line-height:18px}
+dialog{max-height:85vh;overflow-y:auto}
+button:disabled{opacity:.6}
 /* Tarjeta azul neón */
 #card{background:linear-gradient(135deg,#02021a,#0a1fd1 55%,#05052e);box-shadow:0 0 12px #00b7ff,0 0 34px #0066ff99}
 #card::after{border-top-color:#5ef2ff}
