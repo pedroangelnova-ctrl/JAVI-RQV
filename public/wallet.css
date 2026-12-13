@@ -36,3 +36,9 @@
 .wallet-status{color:#fca5a5;text-align:center;min-height:22px;font-size:13px;margin:8px 0}
 .wallet-modal button:focus-visible{outline:2px solid white;outline-offset:3px}
 @media(min-width:620px){.wallet-modal{left:50%;right:auto;width:480px;transform:translateX(-50%);box-shadow:0 0 0 100vmax #000c}}
+
+.wallet-card.revealed .wallet-last{display:none}
+.wallet-card.revealed .wallet-details{top:55px;transform:none;right:18px;animation:rqs-fade .22s ease both}
+.wallet-details-grid{gap:24px;margin-top:8px}
+.wallet-copy{width:auto;margin:8px 0 0;padding:6px 12px;border-radius:12px;background:#ffffff30;font-size:12px}
+.wallet-card.revealed{min-height:250px}
