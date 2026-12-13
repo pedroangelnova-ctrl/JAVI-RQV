@@ -60,7 +60,8 @@ const account = async id => {
 };
 app.get('/api/me', auth('user'), wrap(async (req, res) => {
   const messages = await run(db.from('messages').select('*').eq('user_id', req.session.id).order('created_at', { ascending: false }).limit(50));
-  res.json({ ...await account(req.session.id), messages });
+  const done = await run(db.from('answers').select('form_id').eq('user_id', req.session.id));
+  res.json({ ...await account(req.session.id), messages, answered: done.map(a => a.form_id) });
 }));
 
 let vapid;
@@ -72,6 +73,22 @@ const keys = async () => {
   return vapid;
 };
 const user = auth('user');
+const myForm = async req => {
+  const sent = await run(db.from('messages').select('id').eq('user_id', req.session.id).eq('form_id', req.params.id).limit(1));
+  return sent.length ? run(db.from('forms').select('*').eq('id', req.params.id).single()) : null;
+};
+app.get('/api/forms/:id', user, wrap(async (req, res) => {
+  const f = await myForm(req);
+  f ? res.json(f) : res.status(404).json({ error: 'No disponible' });
+}));
+app.post('/api/forms/:id', user, wrap(async (req, res) => {
+  const f = await myForm(req);
+  if (!f) return res.status(404).json({ error: 'No disponible' });
+  const answers = f.questions.map((q, i) => ({ q: q.q, a: String(req.body.answers?.[i] || '').slice(0, 500) }));
+  const { error } = await db.from('answers').insert({ form_id: f.id, user_id: req.session.id, answers });
+  if (error && error.code !== '23505') throw error;
+  res.json({ ok: true });
+}));
 app.patch('/api/settings', user, wrap(async (req, res) => {
   const tag = String(req.body.tag || '').replace(/^@/, '').toLowerCase(), lang = req.body.lang === 'en' ? 'en' : 'es';
   if (tag && !/^[a-z0-9_]{3,20}$/.test(tag)) return res.status(400).json({ error: '@tag: 3-20 (a-z, 0-9, _)' });
@@ -122,10 +139,10 @@ admin.post('/movements', wrap(async (req, res) => {
 admin.patch('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').update({ status: req.body.status }).eq('id', req.params.id)); res.json({ ok: true }); }));
 admin.delete('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').delete().eq('id', req.params.id)); res.json({ ok: true }); }));
 admin.post('/messages', wrap(async (req, res) => {
-  const { user_id } = req.body, title = String(req.body.title || '').slice(0, 80), body = String(req.body.body || '').slice(0, 500);
+  const { user_id, form_id = null } = req.body, title = String(req.body.title || '').slice(0, 80), body = String(req.body.body || '').slice(0, 500);
   if (!user_id || !title || !body) return res.status(400).json({ error: 'Faltan datos' });
   const ids = user_id === 'all' ? (await run(db.from('users').select('id'))).map(u => u.id) : [user_id];
-  if (ids.length) await run(db.from('messages').insert(ids.map(id => ({ user_id: id, title, body }))));
+  if (ids.length) await run(db.from('messages').insert(ids.map(id => ({ user_id: id, title, body, form_id: form_id || null }))));
   await keys();
   let q = db.from('push_subs').select('*');
   if (user_id !== 'all') q = q.eq('user_id', user_id);
@@ -136,6 +153,15 @@ admin.post('/messages', wrap(async (req, res) => {
   }));
   res.json({ inbox: ids.length, pushed });
 }));
+admin.get('/forms', wrap(async (_, res) => res.json(await run(db.from('forms').select('*').order('created_at', { ascending: false })))));
+admin.post('/forms', wrap(async (req, res) => {
+  const { id, title, questions } = req.body;
+  if (!title || !Array.isArray(questions) || !questions.length) return res.status(400).json({ error: 'Pon un título y al menos una pregunta' });
+  await run(id ? db.from('forms').update({ title, questions }).eq('id', id) : db.from('forms').insert({ title, questions }));
+  res.json({ ok: true });
+}));
+admin.delete('/forms/:id', wrap(async (req, res) => { await run(db.from('forms').delete().eq('id', req.params.id)); res.json({ ok: true }); }));
+admin.get('/forms/:id/answers', wrap(async (req, res) => res.json(await run(db.from('answers').select('answers,users(name)').eq('form_id', req.params.id)))));
 app.use('/api/admin', admin);
 
 app.listen(PORT, () => console.log('RQS en puerto ' + PORT));
