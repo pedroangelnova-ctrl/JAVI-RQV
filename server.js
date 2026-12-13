@@ -146,7 +146,8 @@ app.post('/api/admin/login', limit, (req, res) =>
 admin.use(auth('admin'));
 admin.get('/users', wrap(async (_, res) => res.json(await run(db.from('users').select('id,name,username,card_requested_at').order('name')))));
 admin.put('/users/:id/card', wrap(async(req,res)=>{
-  const reference=String(req.body.reference||'').trim().toUpperCase(), expiry=String(req.body.expiry||'').trim();
+  const existing=await run(db.from('rqs_cards').select('reference').eq('user_id',req.params.id).maybeSingle());
+  const reference=existing?.reference || 'RQS-'+crypto.randomBytes(8).toString('hex').toUpperCase(), expiry=String(req.body.expiry||'').trim();
   if(!/^RQS-[A-Z0-9]{4,24}$/.test(reference)|| (expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry))) return res.status(400).json({error:'Usa una referencia interna RQS- y una fecha MM/AA'});
   await run(db.from('rqs_cards').upsert({user_id:req.params.id,reference,expiry:expiry||null}));
   res.json({ok:true});
