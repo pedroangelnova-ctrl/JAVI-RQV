@@ -14,13 +14,15 @@
     <button id="out"><i>⏻</i>Salir</button>
   </nav>
   <p id="info" class="mute" hidden>El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.</p>
+  <div id="chips"><button data-f="" class="on">Todos</button><button data-f="ok">Acreditados</button><button data-f="pending">Pendientes</button><button data-f="error">Error</button></div>
   <section class="box"><div id="list"></div><button id="all" hidden></button></section>
 </main>
+<dialog id="sheet"></dialog>
 <script src="/common.js"></script>
 <script>
 let token = localStorage.getItem('rqs'), last = '';
 const show = on => { $('#dash').hidden = !on; $('#login').hidden = on; };
-function logout() { token = null; last = ''; localStorage.removeItem('rqs'); show(false); }
+function logout() { token = null; last = ''; value = 0; $('#sheet').close(); localStorage.removeItem('rqs'); show(false); }
 async function load() {
   if (!token) return;
   try {
@@ -30,9 +32,8 @@ async function load() {
     last = snap;
     $('#name').textContent = 'Hola, ' + d.user.name;
     $('#av').textContent = d.user.name.charAt(0).toUpperCase();
-    const [int, dec] = eur(d.balance).split(',');
-    $('#bal').innerHTML = `${int}<em>,${dec}</em>`;
-    movs = d.movements; paint();
+    count(d.balance);
+    movs = d.movements; paint(true);
   } catch (e) { if (e.status === 401) logout(); }
 }
 $('#login').onsubmit = async e => {
@@ -43,13 +44,49 @@ $('#login').onsubmit = async e => {
   } catch (err) { $('#msg').textContent = err.message; }
 };
 let movs = [], full = false;
-function paint() {
-  $('#list').innerHTML = (full ? movs : movs.slice(0, 3)).map(row).join('') || '<p class="mute">Aún no tienes movimientos.</p>';
-  $('#all').hidden = movs.length <= 3;
+let filter = '', shown = [], value = 0, frame;
+function paint(anim) {
+  const items = movs.filter(m => !filter || m.status === filter);
+  shown = full ? items : items.slice(0, 3);
+  $('#list').innerHTML = shown.map(row).join('') || '<p class="mute">No hay movimientos aquí.</p>';
+  if (anim) [...$('#list').children].forEach((el, i) => el.animate(
+    [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: calm ? 0 : 350, delay: calm ? 0 : i * 60, easing: 'ease-out', fill: 'backwards' }));
+  $('#all').hidden = items.length <= 3;
   $('#all').textContent = full ? 'Ver menos' : 'Ver todo';
 }
-$('#all').onclick = () => { full = !full; paint(); };
-$('#ref').onclick = load;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function count(to) {
+  cancelAnimationFrame(frame);
+  const from = value, start = performance.now();
+  const step = now => {
+    const t = calm ? 1 : Math.max(0, Math.min((now - start) / 800, 1));
+    value = from + (to - from) * (1 - (1 - t) ** 3);
+    const [int, dec] = eur(value).split(',');
+    $('#bal').innerHTML = `${int}<em>,${dec}</em>`;
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  step(start);
+}
+$('#chips').onclick = e => {
+  if (!e.target.dataset.hasOwnProperty('f')) return;
+  filter = e.target.dataset.f; full = false;
+  for (const c of $('#chips').children) c.classList.toggle('on', c === e.target);
+  paint(true);
+};
+$('#list').onclick = e => {
+  const el = e.target.closest('.mov');
+  if (!el) return;
+  const m = shown[[...$('#list').children].indexOf(el)];
+  $('#sheet').innerHTML = `${row(m)}<p class="mute">${new Date(m.created_at).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</p><form method="dialog"><button>Cerrar</button></form>`;
+  $('#sheet').showModal();
+};
+$('#sheet').onclick = e => { if (e.target === $('#sheet')) $('#sheet').close(); };
+$('#all').onclick = () => { full = !full; paint(true); };
+$('#ref').onclick = async () => {
+  $('#ref i').animate({ rotate: ['0deg', '360deg'] }, calm ? 0 : 600);
+  await load(); paint(true);
+};
 $('#inf').onclick = () => $('#info').hidden = !$('#info').hidden;
 $('#out').onclick = logout;
 show(!!token); load(); setInterval(load, 10000);
