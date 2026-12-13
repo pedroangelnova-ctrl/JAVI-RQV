@@ -71,9 +71,9 @@ const account = async id => {
   const user = await run(db.from('users').select('id,name,username,tag,lang,card_requested_at').eq('id', id).single());
   const movements = await run(db.from('movements').select('*').eq('user_id', id).order('created_at', { ascending: false }));
   const balance = movements.filter(m => m.status === 'ok').reduce((t, m) => t + Math.round(m.amount * 100), 0) / 100;
-  const {data:card,error:cardError} = await db.from('rqs_cards').select('reference,expiry').eq('user_id',id).maybeSingle();
+  const {data:card,error:cardError} = await db.from('rqs_cards').select('reference,expiry,test_number,test_cvv').eq('user_id',id).maybeSingle();
   if(cardError && !['42P01','PGRST205'].includes(cardError.code)) throw cardError;
-  return { user, movements, balance, card: card ? { last4:card.reference.slice(-4), ready:!!card.expiry } : null };
+  return { user, movements, balance, card: card ? { last4:(card.test_number||card.reference).slice(-4), ready:!!(card.expiry&&card.test_number&&card.test_cvv) } : null };
 };
 app.get('/api/me', auth('user'), wrap(async (req, res) => {
   const messages = await run(db.from('messages').select('*').eq('user_id', req.session.id).order('created_at', { ascending: false }).limit(50));
@@ -122,8 +122,8 @@ app.post('/api/card/details', user, limit, wrap(async (req,res)=>{
   const u=await run(db.from('users').select('pin_hash').eq('id',req.session.id).single());
   const pin=String(req.body.pin||'');
   if (!/^\d{6}$/.test(pin)||!u.pin_hash||!same(hash(hmac(pin),u.pin_hash.split(':')[0]),u.pin_hash)) return res.status(403).json({error:'PIN incorrecto'});
-  const card=await run(db.from('rqs_cards').select('reference,expiry').eq('user_id',req.session.id).maybeSingle());
-  if(!card||!card.expiry)return res.status(404).json({error:'Tarjeta sin configurar'});
+  const card=await run(db.from('rqs_cards').select('reference,expiry,test_number,test_cvv').eq('user_id',req.session.id).maybeSingle());
+  if(!card||!card.expiry||!card.test_number||!card.test_cvv)return res.status(404).json({error:'Tarjeta sin configurar'});
   res.set('Cache-Control','no-store').json(card);
 }));
 app.post('/api/read', user, wrap(async (req, res) => { await run(db.from('messages').update({ read: true }).eq('user_id', req.session.id)); res.json({ ok: true }); }));
@@ -149,7 +149,10 @@ admin.put('/users/:id/card', wrap(async(req,res)=>{
   const existing=await run(db.from('rqs_cards').select('reference').eq('user_id',req.params.id).maybeSingle());
   const reference=existing?.reference || 'RQS-'+crypto.randomBytes(8).toString('hex').toUpperCase(), expiry=String(req.body.expiry||'').trim();
   if(!/^RQS-[A-Z0-9]{4,24}$/.test(reference)|| (expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry))) return res.status(400).json({error:'Usa una referencia interna RQS- y una fecha MM/AA'});
-  await run(db.from('rqs_cards').upsert({user_id:req.params.id,reference,expiry:expiry||null}));
+  const test_number=String(req.body.test_number||'').replace(/\s/g,''), test_cvv=String(req.body.test_cvv||'');
+  if(test_number && !['4242424242424242','5555555555554444','4000000000000002'].includes(test_number)) return res.status(400).json({error:'Utiliza un número de prueba permitido'});
+  if(test_cvv && !/^\d{3}$/.test(test_cvv)) return res.status(400).json({error:'CVV de prueba: tres dígitos'});
+  await run(db.from('rqs_cards').upsert({user_id:req.params.id,reference,expiry:expiry||null,test_number:test_number||null,test_cvv:test_cvv||null}));
   res.json({ok:true});
 }));
 admin.delete('/users/:id/card',wrap(async(req,res)=>{await run(db.from('rqs_cards').delete().eq('user_id',req.params.id));res.json({ok:true});}));
