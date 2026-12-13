@@ -14,7 +14,7 @@
     <button id="out"><i>⏻</i>Salir</button>
   </nav>
   <p id="info" class="mute" hidden>El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.</p>
-  <div id="chips"><button data-f="" class="on">Todos</button><button data-f="ok">Acreditados</button><button data-f="pending">Pendientes</button><button data-f="error">Error</button></div>
+  
   <section class="box"><div id="list"></div><button id="all" hidden></button></section>
   <section class="widget" hidden>
     <button id="card" aria-label="Abrir tarjeta virtual RQS"><b>R</b><span>•• 6199</span></button>
@@ -68,7 +68,7 @@ $('#login').onsubmit = async e => {
 let movs = [], full = false;
 let filter = '', shown = [], value = 0, frame;
 function paint(anim) {
-  const items = movs.filter(m => !filter || m.status === filter);
+  const items = movs;
   shown = full ? items : items.slice(0, 3);
   $('#list').innerHTML = shown.map(row).join('') || '<p class="mute">No hay movimientos aquí.</p>';
   if (anim) [...$('#list').children].forEach((el, i) => el.animate(
@@ -90,12 +90,7 @@ function count(to) {
   };
   step(start);
 }
-$('#chips').onclick = e => {
-  if (!e.target.dataset.hasOwnProperty('f')) return;
-  filter = e.target.dataset.f; full = false;
-  for (const c of $('#chips').children) c.classList.toggle('on', c === e.target);
-  paint(true);
-};
+
 $('#list').onclick = e => {
   const el = e.target.closest('.mov');
   if (!el) return;
