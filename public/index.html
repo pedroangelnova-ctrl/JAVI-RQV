@@ -25,7 +25,7 @@
 <dialog id="sheet"></dialog>
 <script src="/common.js"></script><script defer src="/wallet.js"></script>
 <script>
-let token = localStorage.getItem('rqs'), last = '';
+let token = null, last = '';
 const show = on => { $('#dash').hidden = !on; $('#login').hidden = on; };
 function logout() { token = null; last = ''; value = 0; $('#sheet').close(); localStorage.removeItem('rqs'); show(false); }
 async function load() {
@@ -52,8 +52,13 @@ async function load() {
 $('#login').onsubmit = async e => {
   e.preventDefault(); $('#msg').textContent = '';
   try {
-    ({ token } = await api('/login', '', 'POST', { username: $('#u').value, key: $('#k').value }));
-    localStorage.setItem('rqs', token); $('#k').value = ''; load();
+    const p = await api('/login', '', 'POST', { username: $('#u').value, key: $('#k').value });
+    $('#k').value = '';
+    open('<h2>'+ (p.setup?'Crea tu PIN':'Introduce tu PIN') +'</h2><form id="pinForm"><input id="pinValue" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" required>'+ (p.setup?'<input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Confirma el PIN" required>':'') +'<button>Continuar</button><p id="pinError" role="alert"></p></form>');
+    $('#pinForm').onsubmit = async ev => {ev.preventDefault();try {
+      const result = await api('/pin',p.token,'POST',{pin:$('#pinValue').value,confirm:$('#pinConfirm')?.value});
+      token=result.token; $('#sheet').close(); $('#sheet').innerHTML=''; load();
+    } catch(err){$('#pinError').textContent=err.message;}};
   } catch (err) { $('#msg').textContent = err.message; }
 };
 let movs = [], full = false;
