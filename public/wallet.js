@@ -38,7 +38,7 @@ function openWallet(){
 }
 $('#card').onclick=openWallet;
 $('#walletBack').onclick=closeWallet;
-$('#walletHelp').onclick=()=>{$('#walletStatus').textContent='Tarjeta virtual de recompensas de RQS. No sirve para pagar.';};
+$('#walletHelp').onclick=()=>{$('#walletStatus').textContent='Tarjeta Saldo. No habilitada para pagos.';};
 $('#walletFreeze').onclick=()=>{$('#walletStatus').textContent='El bloqueo de tarjetas de pago no está disponible en RQS.';};
 $('#walletMore').onclick=()=>{$('#walletStatus').textContent='No hay más opciones para esta tarjeta.';};
 $('#walletReveal').onclick=async()=>{
