@@ -42,14 +42,15 @@ $('#walletHelp').onclick=()=>{$('#walletStatus').textContent='Tarjeta Saldo. No 
 $('#walletFreeze').onclick=()=>{$('#walletStatus').textContent='El bloqueo de tarjetas de pago no está disponible en RQS.';};
 $('#walletMore').onclick=()=>{$('#walletStatus').textContent='No hay más opciones para esta tarjeta.';};
 $('#walletReveal').onclick=async()=>{
- if(cardVisible){cardVisible=false;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');$('#walletReveal strong').textContent='Mostrar datos';return;}
+ if(cardVisible){cardVisible=false;$('#walletDetails').hidden=true;$('#walletDetails').textContent='';$('#walletCard').classList.remove('revealed');$('#walletReveal strong').textContent='Mostrar datos';return;}
  $('#walletStatus').textContent='';
  const pin=prompt('Introduce tu PIN RQS de seis dígitos');
  if(!pin)return;
  try{
   const d=await api('/card/details',token,'POST',{pin});
   if($('#walletModal').hidden)return;
-  $('#walletDetails').innerHTML='<small>Número de prueba</small><div class="wallet-number">'+esc(d.test_number.replace(/(.{4})/g,'$1 ').trim())+'</div><small>Fecha de validez</small><strong>'+esc(d.expiry)+'</strong><small>CVV de prueba</small><strong>'+esc(d.test_cvv)+'</strong>';
+  $('#walletDetails').innerHTML='<small>Número de prueba</small><div class="wallet-number">'+esc(d.test_number.replace(/(.{4})/g,'$1 ').trim())+'</div><div class="wallet-details-grid"><div><small>Fecha de validez</small><strong>'+esc(d.expiry)+'</strong></div><div><small>CVV de prueba</small><strong>'+esc(d.test_cvv)+'</strong></div></div><button type="button" class="wallet-copy" id="walletCopy">Copiar número de prueba</button>';
+  $('#walletCopy').onclick=async()=>{if(!cardVisible)return;try{await navigator.clipboard.writeText(d.test_number);$('#walletStatus').textContent='Número copiado';}catch{ $('#walletStatus').textContent='No se pudo copiar el número'; }};
   $('#walletDetails').hidden=false;$('#walletCard').classList.add('revealed');cardVisible=true;$('#walletReveal strong').textContent='Ocultar datos';
  }catch(e){$('#walletStatus').textContent=e.message;}
 };
