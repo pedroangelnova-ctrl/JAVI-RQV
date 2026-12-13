@@ -36,7 +36,7 @@ async function load() {
     if (snap === last) return;
     last = snap;
     $('#av').textContent = d.user.name.charAt(0).toUpperCase();
-    me = d.user; msgs = d.messages; lang = me.lang;
+    me = d.user; msgs = d.messages; answered = d.answered; lang = me.lang;
     translate();
     $('#name').innerHTML = `${esc(me.name)}${me.tag ? `<small class="mute">@${esc(me.tag)}</small>` : ''}`;
     const unread = msgs.filter(m => !m.read).length;
@@ -96,8 +96,24 @@ $('#list').onclick = e => {
 };
 $('#sheet').onclick = e => { if (e.target === $('#sheet')) $('#sheet').close(); };
 $('#all').onclick = () => { full = !full; paint(true); };
-const EN = { 'Cuenta RQS': 'RQS account', 'Saldo de recompensas': 'Rewards balance', 'Actualizar': 'Refresh', 'Información': 'Info', 'Salir': 'Log out', 'Todos': 'All', 'Acreditados': 'Credited', 'Pendientes': 'Pending', 'Error': 'Error', 'Ver todo': 'See all', 'Ver menos': 'See less', 'Solicitar tarjeta física': 'Request physical card', 'Se ha solicitado': 'Requested', 'Buzón': 'Inbox', 'Ajustes': 'Settings', 'Idioma': 'Language', 'Guardar': 'Save', 'Cerrar': 'Close', 'Activar notificaciones': 'Turn on notifications', 'No tienes mensajes.': 'No messages yet.', 'El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.': 'The balance adds up credited movements. It is an internal RQS balance, not a bank account.' };
-let lang = 'es', me, msgs = [];
+const EN = { 'Cuenta RQS': 'RQS account', 'Saldo de recompensas': 'Rewards balance', 'Actualizar': 'Refresh', 'Información': 'Info', 'Salir': 'Log out', 'Todos': 'All', 'Acreditados': 'Credited', 'Pendientes': 'Pending', 'Error': 'Error', 'Ver todo': 'See all', 'Ver menos': 'See less', 'Solicitar tarjeta física': 'Request physical card', 'Se ha solicitado': 'Requested', 'Buzón': 'Inbox', 'Responder': 'Answer', 'Respondido': 'Answered', 'Enviar': 'Send', 'Ajustes': 'Settings', 'Idioma': 'Language', 'Guardar': 'Save', 'Cerrar': 'Close', 'Activar notificaciones': 'Turn on notifications', 'No tienes mensajes.': 'No messages yet.', 'El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.': 'The balance adds up credited movements. It is an internal RQS balance, not a bank account.' };
+let lang = 'es', me, msgs = [], answered = [];
+async function openForm(id) {
+  try {
+    const f = await api('/forms/' + id, token);
+    $('#sheet').close();
+    open(`<h2>${esc(f.title)}</h2><form id="fa">${f.questions.map(q => `<label>${esc(q.q)}${q.options.length
+      ? `<select required><option value="">—</option>${q.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>`
+      : '<input required maxlength="500">'}</label>`).join('')}<button>${t('Enviar')}</button></form>`);
+    $('#fa').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await api('/forms/' + id, token, 'POST', { answers: [...$('#fa').querySelectorAll('input,select')].map(el => el.value) });
+        answered.push(id); $('#sheet').close(); last = ''; load();
+      } catch (x) { alert(x.message); }
+    };
+  } catch (x) { alert(x.message); }
+}
 const t = s => lang === 'en' ? EN[s] || s : s;
 function translate() {
   Object.assign(STATUS, lang === 'en' ? { pending: 'Pending', ok: 'Added to balance', error: 'Error' } : { pending: 'Pendiente', ok: 'Acreditado al saldo', error: 'Error' });
@@ -110,8 +126,9 @@ function translate() {
 const close = () => `<form method="dialog"><button class="alt">${t('Cerrar')}</button></form>`;
 const open = html => { $('#sheet').innerHTML = html + close(); $('#sheet').showModal(); };
 $('#bell').onclick = async () => {
-  open(`<h2>${t('Buzón')}</h2>` + (msgs.map(m => `<div class="mov"><div class="mid"><strong>${m.read ? '' : '• '}${esc(m.title)}</strong><small>${esc(m.body)}</small><small>${new Date(m.created_at).toLocaleDateString(lang)}</small></div></div>`).join('') || `<p>${t('No tienes mensajes.')}</p>`));
+  open(`<h2>${t('Buzón')}</h2>` + (msgs.map(m => `<div class="mov"><div class="mid"><strong>${m.read ? '' : '• '}${esc(m.title)}</strong><small>${esc(m.body)}</small><small>${new Date(m.created_at).toLocaleDateString(lang)}</small>${!m.form_id ? '' : answered.includes(m.form_id) ? `<small class="ok">✓ ${t('Respondido')}</small>` : `<button data-form="${m.form_id}">${t('Responder')}</button>`}</div></div>`).join('') || `<p>${t('No tienes mensajes.')}</p>`));
   $('#badge').hidden = true;
+  for (const b of $('#sheet').querySelectorAll('[data-form]')) b.onclick = () => openForm(b.dataset.form);
   try { await api('/read', token, 'POST'); } catch {}
 };
 $('#gear').onclick = () => {
