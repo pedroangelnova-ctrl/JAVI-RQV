@@ -72,3 +72,19 @@ button:disabled{opacity:.6}
 .widget{background:#0a0e24}
 textarea{font:inherit;width:100%;padding:14px;border:0;border-radius:14px;background:var(--card);color:var(--text);margin-top:10px}
 dialog label{display:block;margin-top:14px}
+
+/* Fluid interface transitions */
+@keyframes rqs-enter { from {opacity:0;transform:translateY(12px) scale(.985)} to {opacity:1;transform:none} }
+@keyframes rqs-fade { from {opacity:0} to {opacity:1} }
+@media (prefers-reduced-motion:no-preference) {
+ #dash:not([hidden]), #login:not([hidden]), #panel:not([hidden]), #sec:not([hidden]) {animation:rqs-enter .32s cubic-bezier(.2,.8,.2,1) both}
+ dialog[open] {animation:rqs-enter .28s cubic-bezier(.2,.8,.2,1) both}
+ dialog::backdrop {animation:rqs-fade .25s ease both}
+ button {transition:transform .18s ease,opacity .18s ease,background-color .2s ease,box-shadow .2s ease}
+ button:active:not(:disabled) {transform:scale(.96)}
+ input,select,textarea {transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+ .widget:not([hidden]) {animation:rqs-enter .38s cubic-bezier(.2,.8,.2,1) both}
+ .wallet-modal:not([hidden]) {animation:rqs-enter .3s cubic-bezier(.2,.8,.2,1) both}
+ .wallet-details:not([hidden]) {animation:rqs-enter .24s ease-out both}
+ .wallet-card {transition:transform .3s ease,box-shadow .3s ease}
+}
