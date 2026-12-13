@@ -47,3 +47,12 @@
 #card::before,.wallet-card::before{content:"RQS";background:none;width:auto;height:auto;color:#fff;font-size:18px;font-weight:800;letter-spacing:-.04em;right:17px;bottom:15px}
 @media(min-width:620px){.wallet-modal{left:0;right:0;margin-inline:auto;transform:none}}
 .wallet-card.revealed .wallet-details{animation:rqs-fade .22s ease both}
+
+/* iPhone full-screen wallet */
+.wallet-modal{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wallet-card{flex-shrink:0;min-width:0}
+.wallet-top,.wallet-tools,.wallet-empty{flex-shrink:0}
+.wallet-number{font-size:clamp(15px,4.6vw,25px)}
+.wallet-copy{min-height:44px}
+.wallet-tool{min-width:0}
+@media(max-width:375px){.wallet-card.revealed{min-height:260px}.wallet-details-grid{gap:16px}.wallet-tool{font-size:12px}.wallet-tool span{width:50px;height:50px}.wallet-details{left:12px;right:12px}}
