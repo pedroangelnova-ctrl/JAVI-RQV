@@ -165,14 +165,19 @@ admin.post('/users', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 admin.delete('/users/:id', wrap(async (req, res) => { await run(db.from('users').delete().eq('id', req.params.id)); res.json({ ok: true }); }));
+const customStatus = body => {
+  const label=String(body.status_label??'').trim().slice(0,60);
+  const color=String(body.status_color??'');
+  return {status_label:label||null,status_color:label&&/^#[0-9a-f]{6}$/i.test(color)?color:null};
+};
 admin.post('/movements', wrap(async (req, res) => {
   const { user_id, title, description, amount, status, image } = req.body;
   if (!user_id || !title || !Number.isFinite(+amount)) return res.status(400).json({ error: 'Falta nombre o importe' });
   if (image && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) return res.status(400).json({ error: 'Imagen no válida' });
-  await run(db.from('movements').insert({ user_id, title, description, amount: +amount, status, image: image || null }));
+  await run(db.from('movements').insert({ user_id, title, description, amount: +amount, status, image: image || null, ...customStatus(req.body) }));
   res.json({ ok: true });
 }));
-admin.patch('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').update({ status: req.body.status }).eq('id', req.params.id)); res.json({ ok: true }); }));
+admin.patch('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').update({ ...(req.body.status!==undefined?{status:req.body.status}:{}), ...(req.body.status_label!==undefined?customStatus(req.body):{}) }).eq('id', req.params.id)); res.json({ ok: true }); }));
 admin.delete('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').delete().eq('id', req.params.id)); res.json({ ok: true }); }));
 admin.post('/messages', wrap(async (req, res) => {
   const { user_id, form_id = null } = req.body, title = String(req.body.title || '').slice(0, 80), body = String(req.body.body || '').slice(0, 500);
