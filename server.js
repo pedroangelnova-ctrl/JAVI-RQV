@@ -71,7 +71,8 @@ const account = async id => {
   const user = await run(db.from('users').select('id,name,username,tag,lang,card_requested_at').eq('id', id).single());
   const movements = await run(db.from('movements').select('*').eq('user_id', id).order('created_at', { ascending: false }));
   const balance = movements.filter(m => m.status === 'ok').reduce((t, m) => t + Math.round(m.amount * 100), 0) / 100;
-  return { user, movements, balance };
+  const card = await run(db.from('rqs_cards').select('reference,expiry').eq('user_id',id).maybeSingle());
+  return { user, movements, balance, card: card ? { last4:card.reference.slice(-4), ready:!!card.expiry } : null };
 };
 app.get('/api/me', auth('user'), wrap(async (req, res) => {
   const messages = await run(db.from('messages').select('*').eq('user_id', req.session.id).order('created_at', { ascending: false }).limit(50));
@@ -116,6 +117,14 @@ app.post('/api/card', user, wrap(async (req, res) => {
   await run(db.from('users').update({ card_requested_at: new Date().toISOString() }).eq('id', req.session.id).is('card_requested_at', null));
   res.json({ ok: true });
 }));
+app.post('/api/card/details', user, limit, wrap(async (req,res)=>{
+  const u=await run(db.from('users').select('pin_hash').eq('id',req.session.id).single());
+  const pin=String(req.body.pin||'');
+  if (!/^\d{6}$/.test(pin)||!u.pin_hash||!same(hash(hmac(pin),u.pin_hash.split(':')[0]),u.pin_hash)) return res.status(403).json({error:'PIN incorrecto'});
+  const card=await run(db.from('rqs_cards').select('reference,expiry').eq('user_id',req.session.id).maybeSingle());
+  if(!card||!card.expiry)return res.status(404).json({error:'Tarjeta sin configurar'});
+  res.set('Cache-Control','no-store').json(card);
+}));
 app.post('/api/read', user, wrap(async (req, res) => { await run(db.from('messages').update({ read: true }).eq('user_id', req.session.id)); res.json({ ok: true }); }));
 app.get('/api/push-key', user, wrap(async (_, res) => res.json({ key: (await keys()).publicKey })));
 app.post('/api/subscribe', user, wrap(async (req, res) => {
@@ -135,6 +144,13 @@ app.post('/api/admin/login', limit, (req, res) =>
     : res.status(401).json({ error: 'Contraseña incorrecta' }));
 admin.use(auth('admin'));
 admin.get('/users', wrap(async (_, res) => res.json(await run(db.from('users').select('id,name,username,card_requested_at').order('name')))));
+admin.put('/users/:id/card', wrap(async(req,res)=>{
+  const reference=String(req.body.reference||'').trim().toUpperCase(), expiry=String(req.body.expiry||'').trim();
+  if(!/^RQS-[A-Z0-9]{4,24}$/.test(reference)|| (expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry))) return res.status(400).json({error:'Usa una referencia interna RQS- y una fecha MM/AA'});
+  await run(db.from('rqs_cards').upsert({user_id:req.params.id,reference,expiry:expiry||null}));
+  res.json({ok:true});
+}));
+admin.delete('/users/:id/card',wrap(async(req,res)=>{await run(db.from('rqs_cards').delete().eq('user_id',req.params.id));res.json({ok:true});}));
 admin.get('/users/:id', wrap(async (req, res) => res.json(await account(req.params.id))));
 admin.post('/users', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim(), username = String(req.body.username || '').trim().toLowerCase();
