@@ -106,8 +106,8 @@ $('#fdel').onclick = safe(async () => {
 $('#cardAssign').onsubmit=safe(async()=>{await call('/users/'+$('#users').value+'/card','PUT',{expiry:$('#cardExpiry').value,test_number:$('#cardNumber').value,test_cvv:$('#cardCvv').value});await account();});
 $('#cardRemove').onclick=safe(async()=>{if(confirm('¿Retirar tarjeta?')){await call('/users/'+$('#users').value+'/card','DELETE');await account();}});
 $('#users').onchange = safe(account);
-$('#list').onchange = safe(async e => { if(!e.target.dataset.id)return; await call('/movements/' + e.target.dataset.id, 'PATCH', { status: e.target.value }); await account(); });
-$('#list').onsubmit=safe(async e=>{const form=e.target;if(!form.dataset.custom)return;await call('/movements/'+form.dataset.custom,'PATCH',{status_label:form.elements.label.value,status_color:form.elements.color.value});await account();});
+$('#list').onchange = async e => { if(!e.target.dataset.id)return; await safe(async e=>{ await call('/movements/' + e.target.dataset.id, 'PATCH', { status: e.target.value }); await account(); })(e); };
+$('#list').onsubmit=safe(async e=>{const form=e.target;if(!form.dataset.custom)return;await call('/movements/'+form.dataset.custom,'PATCH',{status_label:form.elements.namedItem('label').value,status_color:form.elements.namedItem('color').value});await account();});
 $('#list').onclick = async e => { if(!e.target.dataset.del)return; await safe(async e=>{ const id = e.target.dataset.del; if (id && confirm('¿Borrar movimiento?')) { await call('/movements/' + id, 'DELETE'); await account(); } })(e); };
 $('#del').onclick = safe(async () => { if (confirm('¿Borrar usuario y sus movimientos?')) { await call('/users/' + $('#users').value, 'DELETE'); await users(); } });
 if (token) safe(users)();
