@@ -5,6 +5,9 @@
   <h2>Nuevo usuario</h2>
   <form id="nu"><input id="nname" placeholder="Nombre" required><input id="nuser" placeholder="Usuario" autocapitalize="none" required>
   <input id="nkey" placeholder="Clave (mínimo 6)" minlength="6" required><button>Crear usuario</button></form>
+  <h2>Enviar aviso</h2>
+  <form id="msg"><select id="to"><option value="user">Al usuario elegido abajo</option><option value="all">A todos</option></select>
+  <input id="mt" placeholder="Título" maxlength="80" required><input id="mb" placeholder="Mensaje" maxlength="500" required><button>Enviar</button></form>
   <h2>Usuarios</h2><select id="users"></select>
   <section id="sec" hidden>
     <div class="hero"><span class="mute">Saldo</span><b id="bal"></b></div>
@@ -24,7 +27,7 @@ const safe = f => async e => { e?.preventDefault(); try { await f(e); } catch (x
 async function users() {
   const cur = $('#users').value, list = await call('/users');
   $('#login').hidden = true; $('#panel').hidden = false;
-  $('#users').innerHTML = '<option value="">Elige un usuario</option>' + list.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.username)})</option>`).join('');
+  $('#users').innerHTML = '<option value="">Elige un usuario</option>' + list.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.username)})${u.card_requested_at ? ' 💳 pide tarjeta' : ''}</option>`).join('');
   $('#users').value = list.some(u => u.id === cur) ? cur : '';
   await account();
 }
@@ -50,6 +53,12 @@ $('#nu').onsubmit = safe(async () => { await call('/users', 'POST', { name: $('#
 $('#nm').onsubmit = safe(async () => {
   await call('/movements', 'POST', { user_id: $('#users').value, title: $('#title').value, description: $('#desc').value, amount: $('#amount').value, status: $('#status').value, image: await shrink($('#img').files[0]) });
   $('#nm').reset(); await account();
+});
+$('#msg').onsubmit = safe(async () => {
+  const user_id = $('#to').value === 'all' ? 'all' : $('#users').value;
+  if (!user_id) return alert('Elige un usuario');
+  const r = await call('/messages', 'POST', { user_id, title: $('#mt').value, body: $('#mb').value });
+  alert(`En el buzón: ${r.inbox}. Notificaciones enviadas: ${r.pushed}`); $('#msg').reset();
 });
 $('#users').onchange = safe(account);
 $('#list').onchange = safe(async e => { await call('/movements/' + e.target.dataset.id, 'PATCH', { status: e.target.value }); await account(); });
