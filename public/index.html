@@ -16,7 +16,7 @@
   <p id="info" class="mute" hidden>El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.</p>
   <div id="chips"><button data-f="" class="on">Todos</button><button data-f="ok">Acreditados</button><button data-f="pending">Pendientes</button><button data-f="error">Error</button></div>
   <section class="box"><div id="list"></div><button id="all" hidden></button></section>
-  <section class="widget">
+  <section class="widget" hidden>
     <button id="card" aria-label="Abrir tarjeta virtual RQS"><b>R</b><span>•• 6199</span></button>
     <p id="cname"></p><p class="mute" id="cid"></p>
     <button id="req"></button>
@@ -45,7 +45,11 @@ async function load() {
     $('#req').disabled = !!me.card_requested_at;
     count(d.balance);
     $('#cname').textContent = d.user.name.split(' ')[0] + ' · Pulse';
-    $('#cid').textContent = '•• ' + '6199';
+    me.card=d.card;
+    $('.widget').hidden=!d.card;
+    $('#cid').textContent=d.card?'•• '+d.card.last4:'';
+    $('#card span').textContent=d.card?'•• '+d.card.last4:'';
+    if(!d.card && typeof closeWallet==='function')closeWallet();
     movs = d.movements; paint(true);
   } catch (e) { if (e.status === 401) logout(); }
 }
