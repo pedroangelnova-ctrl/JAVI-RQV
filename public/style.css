@@ -88,3 +88,16 @@ dialog label{display:block;margin-top:14px}
  .wallet-details:not([hidden]) {animation:rqs-enter .24s ease-out both}
  .wallet-card {transition:transform .3s ease,box-shadow .3s ease}
 }
+
+/* Consistent RQS interaction polish */
+:focus-visible{outline:2px solid #8bbaff;outline-offset:3px}
+button:disabled{cursor:not-allowed;opacity:.55}
+@media (prefers-reduced-motion:no-preference){
+ .hero,nav,#chips,.widget{animation:rqs-fade .32s ease both}
+ .mov{transition:background-color .2s ease,transform .2s ease}
+ .mov:active{transform:scale(.985)}
+ #chips button{transition:background-color .2s ease,color .2s ease,transform .18s ease}
+ #badge:not([hidden]){animation:rqs-enter .24s ease both}
+}
+@media (hover:hover){button:not(:disabled):hover{filter:brightness(1.07)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
