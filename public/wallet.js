@@ -49,7 +49,7 @@ $('#walletReveal').onclick=async()=>{
  try{
   const d=await api('/card/details',token,'POST',{pin});
   if($('#walletModal').hidden)return;
-  $('#walletDetails').innerHTML='<small>Referencia RQS</small><div class="wallet-number">'+esc(d.reference)+'</div><small>Fecha de validez</small><strong>'+esc(d.expiry)+'</strong>';
+  $('#walletDetails').innerHTML='<small>Número de prueba</small><div class="wallet-number">'+esc(d.test_number.replace(/(.{4})/g,'$1 ').trim())+'</div><small>Fecha de validez</small><strong>'+esc(d.expiry)+'</strong><small>CVV de prueba</small><strong>'+esc(d.test_cvv)+'</strong>';
   $('#walletDetails').hidden=false;$('#walletCard').classList.add('revealed');cardVisible=true;$('#walletReveal strong').textContent='Ocultar datos';
  }catch(e){$('#walletStatus').textContent=e.message;}
 };
