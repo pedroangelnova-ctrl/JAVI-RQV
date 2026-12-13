@@ -6,7 +6,7 @@
   <button>Entrar</button><p id="msg" class="error" role="alert"></p>
 </form>
 <main id="dash" hidden>
-  <header><span id="av"></span><p id="name"></p></header>
+  <header><span id="av"></span><p id="name"></p><button id="bell" aria-label="Buzón">🔔<sup id="badge" hidden></sup></button><button id="gear" aria-label="Ajustes">⚙️</button></header>
   <div class="hero"><span>Cuenta RQS</span><b id="bal"></b><small>Saldo de recompensas</small></div>
   <nav>
     <button id="ref"><i>↻</i>Actualizar</button>
@@ -19,6 +19,7 @@
   <section class="widget">
     <button id="card" aria-label="Tarjeta RQS"><b>RQS</b><span>Recompensas</span></button>
     <p id="cname"></p><p class="mute" id="cid"></p>
+    <button id="req"></button>
   </section>
 </main>
 <dialog id="sheet"></dialog>
@@ -34,8 +35,14 @@ async function load() {
     show(true);
     if (snap === last) return;
     last = snap;
-    $('#name').textContent = 'Hola, ' + d.user.name;
     $('#av').textContent = d.user.name.charAt(0).toUpperCase();
+    me = d.user; msgs = d.messages; lang = me.lang;
+    translate();
+    $('#name').innerHTML = `${esc(me.name)}${me.tag ? `<small class="mute">@${esc(me.tag)}</small>` : ''}`;
+    const unread = msgs.filter(m => !m.read).length;
+    $('#badge').textContent = unread; $('#badge').hidden = !unread;
+    $('#req').textContent = t(me.card_requested_at ? 'Se ha solicitado' : 'Solicitar tarjeta física');
+    $('#req').disabled = !!me.card_requested_at;
     count(d.balance);
     $('#cname').textContent = d.user.name.split(' ')[0] + ' · Quest';
     $('#cid').textContent = 'ID ' + d.user.id.slice(0, 4).toUpperCase();
@@ -59,7 +66,7 @@ function paint(anim) {
     [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
     { duration: calm ? 0 : 350, delay: calm ? 0 : i * 60, easing: 'ease-out', fill: 'backwards' }));
   $('#all').hidden = items.length <= 3;
-  $('#all').textContent = full ? 'Ver menos' : 'Ver todo';
+  $('#all').textContent = t(full ? 'Ver menos' : 'Ver todo');
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function count(to) {
@@ -89,6 +96,45 @@ $('#list').onclick = e => {
 };
 $('#sheet').onclick = e => { if (e.target === $('#sheet')) $('#sheet').close(); };
 $('#all').onclick = () => { full = !full; paint(true); };
+const EN = { 'Cuenta RQS': 'RQS account', 'Saldo de recompensas': 'Rewards balance', 'Actualizar': 'Refresh', 'Información': 'Info', 'Salir': 'Log out', 'Todos': 'All', 'Acreditados': 'Credited', 'Pendientes': 'Pending', 'Error': 'Error', 'Ver todo': 'See all', 'Ver menos': 'See less', 'Solicitar tarjeta física': 'Request physical card', 'Se ha solicitado': 'Requested', 'Buzón': 'Inbox', 'Ajustes': 'Settings', 'Idioma': 'Language', 'Guardar': 'Save', 'Cerrar': 'Close', 'Activar notificaciones': 'Turn on notifications', 'No tienes mensajes.': 'No messages yet.', 'El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.': 'The balance adds up credited movements. It is an internal RQS balance, not a bank account.' };
+let lang = 'es', me, msgs = [];
+const t = s => lang === 'en' ? EN[s] || s : s;
+function translate() {
+  Object.assign(STATUS, lang === 'en' ? { pending: 'Pending', ok: 'Added to balance', error: 'Error' } : { pending: 'Pendiente', ok: 'Acreditado al saldo', error: 'Error' });
+  const walk = document.createTreeWalker($('#dash'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    n.es ??= n.data.trim();
+    if (EN[n.es]) n.data = t(n.es);
+  }
+}
+const close = () => `<form method="dialog"><button class="alt">${t('Cerrar')}</button></form>`;
+const open = html => { $('#sheet').innerHTML = html + close(); $('#sheet').showModal(); };
+$('#bell').onclick = async () => {
+  open(`<h2>${t('Buzón')}</h2>` + (msgs.map(m => `<div class="mov"><div class="mid"><strong>${m.read ? '' : '• '}${esc(m.title)}</strong><small>${esc(m.body)}</small><small>${new Date(m.created_at).toLocaleDateString(lang)}</small></div></div>`).join('') || `<p>${t('No tienes mensajes.')}</p>`));
+  $('#badge').hidden = true;
+  try { await api('/read', token, 'POST'); } catch {}
+};
+$('#gear').onclick = () => {
+  open(`<h2>${t('Ajustes')}</h2><label class="mute">${t('Idioma')}<select id="lang"><option value="es">Español</option><option value="en">English</option></select></label>
+  <label class="mute">@tag<input id="tag" maxlength="21" autocapitalize="none" value="${me.tag ? '@' + esc(me.tag) : ''}" placeholder="@tutag"></label>
+  <button id="save">${t('Guardar')}</button><button id="push" class="alt">${t('Activar notificaciones')}</button><p id="note" class="mute" role="status"></p>`);
+  $('#lang').value = lang;
+  $('#save').onclick = async () => {
+    try { await api('/settings', token, 'PATCH', { tag: $('#tag').value, lang: $('#lang').value }); $('#sheet').close(); last = ''; load(); }
+    catch (e) { $('#note').textContent = e.message; }
+  };
+  $('#push').onclick = async () => {
+    try {
+      if (!('PushManager' in window)) throw Error('iPhone: Compartir > Añadir a pantalla de inicio, y abre la app desde el icono');
+      if (await Notification.requestPermission() !== 'granted') throw Error('Permiso denegado');
+      const reg = await navigator.serviceWorker.ready, { key } = await api('/push-key', token);
+      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      await api('/subscribe', token, 'POST', { sub: s });
+      $('#note').textContent = '✓';
+    } catch (e) { $('#note').textContent = e.message; }
+  };
+};
+$('#req').onclick = async () => { try { await api('/card', token, 'POST'); await load(); } catch (e) { alert(e.message); } };
 $('#card').onclick = () => $('#card').animate(
   [{ transform: 'perspective(600px) rotateY(0)' }, { transform: 'perspective(600px) rotateY(360deg)' }],
   { duration: calm ? 0 : 800, easing: 'ease-in-out' });
@@ -97,7 +143,13 @@ $('#ref').onclick = async () => {
   await load(); paint(true);
 };
 $('#inf').onclick = () => $('#info').hidden = !$('#info').hidden;
-$('#out').onclick = logout;
+$('#out').onclick = async () => {
+  try {
+    const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (s) { await api('/subscribe', token, 'DELETE', { endpoint: s.endpoint }); await s.unsubscribe(); }
+  } catch {}
+  logout();
+};
 show(!!token); load(); setInterval(load, 10000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script></body></html>
