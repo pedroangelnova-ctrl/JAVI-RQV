@@ -6,11 +6,15 @@
   <button>Entrar</button><p id="msg" class="error" role="alert"></p>
 </form>
 <main id="dash" hidden>
-  <p id="name" class="mute"></p>
-  <div class="hero"><span class="mute">Saldo de recompensas</span><b id="bal"></b></div>
-  <h2>Movimientos</h2><div id="list"></div>
-  <button class="alt" id="out">Cerrar sesión</button>
-  <p class="mute" style="margin-top:16px;text-align:center">Saldo interno de RQS. No es una cuenta bancaria.</p>
+  <header><span id="av"></span><p id="name"></p></header>
+  <div class="hero"><span>Cuenta RQS</span><b id="bal"></b><small>Saldo de recompensas</small></div>
+  <nav>
+    <button id="ref"><i>↻</i>Actualizar</button>
+    <button id="inf"><i>i</i>Información</button>
+    <button id="out"><i>⏻</i>Salir</button>
+  </nav>
+  <p id="info" class="mute" hidden>El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.</p>
+  <section class="box"><div id="list"></div><button id="all" hidden></button></section>
 </main>
 <script src="/common.js"></script>
 <script>
@@ -25,8 +29,10 @@ async function load() {
     if (snap === last) return;
     last = snap;
     $('#name').textContent = 'Hola, ' + d.user.name;
-    $('#bal').textContent = eur(d.balance);
-    $('#list').innerHTML = d.movements.map(row).join('') || '<p class="mute">Aún no tienes movimientos.</p>';
+    $('#av').textContent = d.user.name.charAt(0).toUpperCase();
+    const [int, dec] = eur(d.balance).split(',');
+    $('#bal').innerHTML = `${int}<em>,${dec}</em>`;
+    movs = d.movements; paint();
   } catch (e) { if (e.status === 401) logout(); }
 }
 $('#login').onsubmit = async e => {
@@ -36,6 +42,15 @@ $('#login').onsubmit = async e => {
     localStorage.setItem('rqs', token); $('#k').value = ''; load();
   } catch (err) { $('#msg').textContent = err.message; }
 };
+let movs = [], full = false;
+function paint() {
+  $('#list').innerHTML = (full ? movs : movs.slice(0, 3)).map(row).join('') || '<p class="mute">Aún no tienes movimientos.</p>';
+  $('#all').hidden = movs.length <= 3;
+  $('#all').textContent = full ? 'Ver menos' : 'Ver todo';
+}
+$('#all').onclick = () => { full = !full; paint(); };
+$('#ref').onclick = load;
+$('#inf').onclick = () => $('#info').hidden = !$('#info').hidden;
 $('#out').onclick = logout;
 show(!!token); load(); setInterval(load, 10000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
