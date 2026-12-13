@@ -16,6 +16,10 @@
   <p id="info" class="mute" hidden>El saldo suma los movimientos acreditados. Es un saldo interno de RQS, no una cuenta bancaria.</p>
   <div id="chips"><button data-f="" class="on">Todos</button><button data-f="ok">Acreditados</button><button data-f="pending">Pendientes</button><button data-f="error">Error</button></div>
   <section class="box"><div id="list"></div><button id="all" hidden></button></section>
+  <section class="widget">
+    <button id="card" aria-label="Tarjeta RQS"><b>RQS</b><span>Recompensas</span></button>
+    <p id="cname"></p><p class="mute" id="cid"></p>
+  </section>
 </main>
 <dialog id="sheet"></dialog>
 <script src="/common.js"></script>
@@ -33,6 +37,8 @@ async function load() {
     $('#name').textContent = 'Hola, ' + d.user.name;
     $('#av').textContent = d.user.name.charAt(0).toUpperCase();
     count(d.balance);
+    $('#cname').textContent = d.user.name.split(' ')[0] + ' · Quest';
+    $('#cid').textContent = 'ID ' + d.user.id.slice(0, 4).toUpperCase();
     movs = d.movements; paint(true);
   } catch (e) { if (e.status === 401) logout(); }
 }
@@ -83,6 +89,9 @@ $('#list').onclick = e => {
 };
 $('#sheet').onclick = e => { if (e.target === $('#sheet')) $('#sheet').close(); };
 $('#all').onclick = () => { full = !full; paint(true); };
+$('#card').onclick = () => $('#card').animate(
+  [{ transform: 'perspective(600px) rotateY(0)' }, { transform: 'perspective(600px) rotateY(360deg)' }],
+  { duration: calm ? 0 : 800, easing: 'ease-in-out' });
 $('#ref').onclick = async () => {
   $('#ref i').animate({ rotate: ['0deg', '360deg'] }, calm ? 0 : 600);
   await load(); paint(true);
