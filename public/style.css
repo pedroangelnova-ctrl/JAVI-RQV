@@ -70,3 +70,5 @@ button:disabled{opacity:.6}
 #card{background:linear-gradient(135deg,#02021a,#0a1fd1 55%,#05052e);box-shadow:0 0 12px #00b7ff,0 0 34px #0066ff99}
 #card::after{border-top-color:#5ef2ff}
 .widget{background:#0a0e24}
+textarea{font:inherit;width:100%;padding:14px;border:0;border-radius:14px;background:var(--card);color:var(--text);margin-top:10px}
+dialog label{display:block;margin-top:14px}
