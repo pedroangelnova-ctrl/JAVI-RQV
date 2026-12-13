@@ -101,3 +101,18 @@ button:disabled{cursor:not-allowed;opacity:.55}
 }
 @media (hover:hover){button:not(:disabled):hover{filter:brightness(1.07)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* iOS Safari and standalone PWA */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#000}
+body{min-height:100vh;min-height:100dvh;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));overscroll-behavior-y:none}
+input,select,textarea{font-size:16px;min-width:0}
+button{touch-action:manipulation;min-height:44px}
+header button{min-width:44px;min-height:44px}
+header p{min-width:0;overflow-wrap:anywhere}
+#chips{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#chips::-webkit-scrollbar{display:none}
+dialog{max-height:85dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#login{padding-top:clamp(16px,8vh,64px)}
+.error{animation:none}
+@media(max-width:375px){nav{gap:16px}.hero b{font-size:44px}.mov{padding:12px;gap:8px}.widget{padding-inline:12px}}
+@media(display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 12px)}}
