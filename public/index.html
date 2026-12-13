@@ -51,7 +51,7 @@ async function load() {
     $('#card span').textContent=d.card?'•• '+d.card.last4:'';
     if(!d.card && typeof closeWallet==='function')closeWallet();
     movs = d.movements; paint(true);
-  } catch (e) { if (e.status === 401) logout(); }
+  } catch (e) { if (e.status === 401) logout(); $('#msg').textContent = e.message; throw e; }
 }
 $('#login').onsubmit = async e => {
   e.preventDefault(); $('#msg').textContent = '';
@@ -61,7 +61,7 @@ $('#login').onsubmit = async e => {
     open('<h2>'+ (p.setup?'Crea tu PIN':'Introduce tu PIN') +'</h2><form id="pinForm"><input id="pinValue" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" required>'+ (p.setup?'<input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Confirma el PIN" required>':'') +'<button>Continuar</button><p id="pinError" role="alert"></p></form>');
     $('#pinForm').onsubmit = async ev => {ev.preventDefault();try {
       const result = await api('/pin',p.token,'POST',{pin:$('#pinValue').value,confirm:$('#pinConfirm')?.value});
-      token=result.token; $('#sheet').close(); $('#sheet').innerHTML=''; load();
+      token=result.token; await load(); $('#sheet').close(); $('#sheet').innerHTML='';
     } catch(err){$('#pinError').textContent=err.message;}};
   } catch (err) { $('#msg').textContent = err.message; }
 };
@@ -174,6 +174,6 @@ $('#out').onclick = async () => {
   } catch {}
   logout();
 };
-show(!!token); load(); setInterval(load, 10000);
+show(!!token); load().catch(()=>{}); setInterval(()=>load().catch(()=>{}), 10000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script></body></html>
