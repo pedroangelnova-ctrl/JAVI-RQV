@@ -19,3 +19,20 @@ h1{font-size:28px;margin:30px 0 8px}h2{font-size:18px;margin:28px 0 4px}
 .error{color:var(--red);animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.error{animation:none;font-weight:700}}
+
+/* Pantalla principal */
+body:has(#dash:not([hidden])){background:linear-gradient(#0f8f86,#07363f 260px,#000 520px) no-repeat #000;min-height:100vh}
+header{display:flex;gap:12px;align-items:center;font-weight:600}
+#av{width:42px;height:42px;border-radius:50%;background:#ffffff2e;display:grid;place-items:center}
+#dash .hero{padding:52px 0 36px}
+.hero small{color:#ffffffa0}
+.hero em{font-style:normal;font-size:.55em}
+.hero b{font-weight:800;margin:4px 0}
+nav{display:flex;justify-content:center;gap:28px;margin-bottom:26px}
+nav button{width:auto;background:none;padding:0;margin:0;font-size:13px;font-weight:400}
+nav i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;border-radius:50%;background:#ffffff1f;font-style:normal;font-size:22px}
+#info{margin-bottom:14px}
+.box{background:#1c1c1ee6;border-radius:26px;padding:6px 0}
+.box .mov{background:none;margin:0}
+.box>div>p{padding:16px}
+.box #all{background:none;margin:0}
