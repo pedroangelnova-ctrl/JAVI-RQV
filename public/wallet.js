@@ -1,0 +1,52 @@
+
+/* Pantalla de tarjeta virtual RQS. No mostramos PAN/CVV inventados como si fueran reales. */
+let cardVisible=false;
+function cardLastFour(){
+  // Identificador de ejemplo visual, no número de pago.
+  return '6199';
+}
+function walletMarkup(){
+  return `<section class="wallet-modal" id="walletModal" role="dialog" aria-modal="true" aria-label="Tarjeta virtual" hidden>
+    <div class="wallet-top"><button class="wallet-back" id="walletBack" aria-label="Volver">‹</button>
+    <div class="wallet-top-right"><button class="wallet-help" id="walletHelp" aria-label="Ayuda">?</button><button class="wallet-add" disabled>＋ Añadir</button></div></div>
+    <div class="wallet-card" id="walletCard">
+      <strong class="wallet-title" id="walletName"></strong><span class="wallet-tag">Virtual</span>
+      <span class="wallet-last">•• ${cardLastFour()}</span>
+      <div class="wallet-details" id="walletDetails" hidden></div>
+    </div>
+    <div class="wallet-tools">
+      <button class="wallet-tool" id="walletReveal"><span aria-hidden="true">◉</span><strong>Mostrar datos</strong></button>
+      <button class="wallet-tool" id="walletFreeze"><span aria-hidden="true">❄</span><strong>Bloquear</strong></button>
+      <button class="wallet-tool" id="walletMore"><span aria-hidden="true">•••</span><strong>Más</strong></button>
+    </div>
+    <div class="wallet-empty">Aún sin transacciones</div>
+    <p class="wallet-note">Tarjeta visual de recompensas RQS. No es una tarjeta de pago emitida por un banco.</p>
+    <p class="wallet-status" id="walletStatus" role="status"></p>
+  </section>`;
+}
+document.body.insertAdjacentHTML('beforeend',walletMarkup());
+function closeWallet(){cardVisible=false;$('#walletModal').hidden=true;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');}
+function openWallet(){
+  cardVisible=false;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');
+  $('#walletName').textContent=(me?.name||'Javier').split(' ')[0];
+  $('#walletStatus').textContent='';
+  $('#walletReveal strong').textContent='Mostrar datos';
+  $('#walletModal').hidden=false;
+}
+$('#card').onclick=openWallet;
+$('#walletBack').onclick=closeWallet;
+$('#walletHelp').onclick=()=>{$('#walletStatus').textContent='Tarjeta virtual de recompensas de RQS. No sirve para pagar.';};
+$('#walletFreeze').onclick=()=>{$('#walletStatus').textContent='El bloqueo de tarjetas de pago no está disponible en RQS.';};
+$('#walletMore').onclick=()=>{$('#walletStatus').textContent='No hay más opciones para esta tarjeta.';};
+$('#walletReveal').onclick=async()=>{
+ if(cardVisible){cardVisible=false;$('#walletDetails').hidden=true;$('#walletCard').classList.remove('revealed');$('#walletReveal strong').textContent='Mostrar datos';return;}
+ $('#walletStatus').textContent='';
+ // WebAuthn con Face ID requiere credenciales passkey registradas y un servidor que verifique el challenge.
+ // No usamos navigator.credentials.get() sin challenge, ni fingimos una autenticación con un diálogo JS.
+ if(!window.PublicKeyCredential || !window.isSecureContext){
+   $('#walletStatus').textContent='Face ID no está disponible en este navegador o conexión.';
+   return;
+ }
+ $('#walletStatus').textContent='Face ID requiere configurar passkeys verificadas en el servidor. No se mostrarán datos sin autenticación.';
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeWallet();});
