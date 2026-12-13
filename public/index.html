@@ -1,0 +1,42 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"><title>RQS</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
+<form id="login">
+  <h1>RQS</h1><p class="mute">Reward Quests System</p>
+  <input id="u" placeholder="Usuario" autocapitalize="none" autocomplete="username" required>
+  <input id="k" type="password" placeholder="Clave de RQS" autocomplete="current-password" required>
+  <button>Entrar</button><p id="msg" class="error" role="alert"></p>
+</form>
+<main id="dash" hidden>
+  <p id="name" class="mute"></p>
+  <div class="hero"><span class="mute">Saldo de recompensas</span><b id="bal"></b></div>
+  <h2>Movimientos</h2><div id="list"></div>
+  <button class="alt" id="out">Cerrar sesión</button>
+  <p class="mute" style="margin-top:16px;text-align:center">Saldo interno de RQS. No es una cuenta bancaria.</p>
+</main>
+<script src="/common.js"></script>
+<script>
+let token = localStorage.getItem('rqs'), last = '';
+const show = on => { $('#dash').hidden = !on; $('#login').hidden = on; };
+function logout() { token = null; last = ''; localStorage.removeItem('rqs'); show(false); }
+async function load() {
+  if (!token) return;
+  try {
+    const d = await api('/me', token), snap = JSON.stringify(d);
+    show(true);
+    if (snap === last) return;
+    last = snap;
+    $('#name').textContent = 'Hola, ' + d.user.name;
+    $('#bal').textContent = eur(d.balance);
+    $('#list').innerHTML = d.movements.map(row).join('') || '<p class="mute">Aún no tienes movimientos.</p>';
+  } catch (e) { if (e.status === 401) logout(); }
+}
+$('#login').onsubmit = async e => {
+  e.preventDefault(); $('#msg').textContent = '';
+  try {
+    ({ token } = await api('/login', '', 'POST', { username: $('#u').value, key: $('#k').value }));
+    localStorage.setItem('rqs', token); $('#k').value = ''; load();
+  } catch (err) { $('#msg').textContent = err.message; }
+};
+$('#out').onclick = logout;
+show(!!token); load(); setInterval(load, 10000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+</script></body></html>
