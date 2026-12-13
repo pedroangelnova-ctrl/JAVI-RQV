@@ -36,3 +36,17 @@ nav i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;b
 .box .mov{background:none;margin:0}
 .box>div>p{padding:16px}
 .box #all{background:none;margin:0}
+
+/* Animaciones */
+button,.mov{transition:transform .15s,background-color .2s;-webkit-tap-highlight-color:transparent}
+button:active,.box .mov:active{transform:scale(.95)}
+.box .mov{cursor:pointer}
+#chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
+#chips button{width:auto;margin:0;padding:8px 14px;border-radius:99px;font-size:13px;white-space:nowrap}
+#chips button.on{background:#fff;color:#000}
+dialog{width:min(100%,480px);max-width:100%;margin:auto auto 0;border:0;border-radius:26px 26px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);background:#121214;color:#fff}
+dialog p{margin:14px 4px}
+dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
+dialog[open]{animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}button,.mov{transition:none}}
