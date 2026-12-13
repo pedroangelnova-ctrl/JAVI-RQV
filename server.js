@@ -1,4 +1,5 @@
 import express from 'express';
+import webpush from 'web-push';
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
@@ -52,12 +53,48 @@ app.post('/api/login', limit, wrap(async (req, res) => {
 }));
 
 const account = async id => {
-  const user = await run(db.from('users').select('id,name,username').eq('id', id).single());
+  const user = await run(db.from('users').select('id,name,username,tag,lang,card_requested_at').eq('id', id).single());
   const movements = await run(db.from('movements').select('*').eq('user_id', id).order('created_at', { ascending: false }));
   const balance = movements.filter(m => m.status === 'ok').reduce((t, m) => t + Math.round(m.amount * 100), 0) / 100;
   return { user, movements, balance };
 };
-app.get('/api/me', auth('user'), wrap(async (req, res) => res.json(await account(req.session.id))));
+app.get('/api/me', auth('user'), wrap(async (req, res) => {
+  const messages = await run(db.from('messages').select('*').eq('user_id', req.session.id).order('created_at', { ascending: false }).limit(50));
+  res.json({ ...await account(req.session.id), messages });
+}));
+
+let vapid;
+const keys = async () => {
+  if (vapid) return vapid;
+  await run(db.from('config').upsert({ key: 'vapid', value: webpush.generateVAPIDKeys() }, { onConflict: 'key', ignoreDuplicates: true }));
+  vapid = (await run(db.from('config').select('value').eq('key', 'vapid').single())).value;
+  webpush.setVapidDetails(process.env.RENDER_EXTERNAL_URL || 'https://example.com', vapid.publicKey, vapid.privateKey);
+  return vapid;
+};
+const user = auth('user');
+app.patch('/api/settings', user, wrap(async (req, res) => {
+  const tag = String(req.body.tag || '').replace(/^@/, '').toLowerCase(), lang = req.body.lang === 'en' ? 'en' : 'es';
+  if (tag && !/^[a-z0-9_]{3,20}$/.test(tag)) return res.status(400).json({ error: '@tag: 3-20 (a-z, 0-9, _)' });
+  const { error } = await db.from('users').update({ tag: tag || null, lang }).eq('id', req.session.id);
+  if (error?.code === '23505') return res.status(409).json({ error: 'Ese @tag ya está en uso / Tag taken' });
+  if (error) throw error;
+  res.json({ ok: true });
+}));
+app.post('/api/card', user, wrap(async (req, res) => {
+  await run(db.from('users').update({ card_requested_at: new Date().toISOString() }).eq('id', req.session.id).is('card_requested_at', null));
+  res.json({ ok: true });
+}));
+app.post('/api/read', user, wrap(async (req, res) => { await run(db.from('messages').update({ read: true }).eq('user_id', req.session.id)); res.json({ ok: true }); }));
+app.get('/api/push-key', user, wrap(async (_, res) => res.json({ key: (await keys()).publicKey })));
+app.post('/api/subscribe', user, wrap(async (req, res) => {
+  const s = req.body.sub;
+  let url; try { url = new URL(s.endpoint); } catch {}
+  if (url?.protocol !== 'https:' || !/(^|\.)(fcm\.googleapis\.com|push\.apple\.com|mozilla\.com|notify\.windows\.com)$/.test(url.hostname))
+    return res.status(400).json({ error: 'Suscripción no válida' });
+  await run(db.from('push_subs').upsert({ endpoint: s.endpoint, user_id: req.session.id, sub: s }));
+  res.json({ ok: true });
+}));
+app.delete('/api/subscribe', user, wrap(async (req, res) => { await run(db.from('push_subs').delete().eq('endpoint', String(req.body.endpoint)).eq('user_id', req.session.id)); res.json({ ok: true }); }));
 
 const admin = express.Router();
 app.post('/api/admin/login', limit, (req, res) =>
@@ -65,7 +102,7 @@ app.post('/api/admin/login', limit, (req, res) =>
     ? res.json({ token: sign({ role: 'admin' }, 1) })
     : res.status(401).json({ error: 'Contraseña incorrecta' }));
 admin.use(auth('admin'));
-admin.get('/users', wrap(async (_, res) => res.json(await run(db.from('users').select('id,name,username').order('name')))));
+admin.get('/users', wrap(async (_, res) => res.json(await run(db.from('users').select('id,name,username,card_requested_at').order('name')))));
 admin.get('/users/:id', wrap(async (req, res) => res.json(await account(req.params.id))));
 admin.post('/users', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim(), username = String(req.body.username || '').trim().toLowerCase();
@@ -84,6 +121,21 @@ admin.post('/movements', wrap(async (req, res) => {
 }));
 admin.patch('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').update({ status: req.body.status }).eq('id', req.params.id)); res.json({ ok: true }); }));
 admin.delete('/movements/:id', wrap(async (req, res) => { await run(db.from('movements').delete().eq('id', req.params.id)); res.json({ ok: true }); }));
+admin.post('/messages', wrap(async (req, res) => {
+  const { user_id } = req.body, title = String(req.body.title || '').slice(0, 80), body = String(req.body.body || '').slice(0, 500);
+  if (!user_id || !title || !body) return res.status(400).json({ error: 'Faltan datos' });
+  const ids = user_id === 'all' ? (await run(db.from('users').select('id'))).map(u => u.id) : [user_id];
+  if (ids.length) await run(db.from('messages').insert(ids.map(id => ({ user_id: id, title, body }))));
+  await keys();
+  let q = db.from('push_subs').select('*');
+  if (user_id !== 'all') q = q.eq('user_id', user_id);
+  let pushed = 0;
+  await Promise.all((await run(q)).map(async r => {
+    try { await webpush.sendNotification(r.sub, JSON.stringify({ title, body }), { timeout: 8000 }); pushed++; }
+    catch (e) { if ([404, 410].includes(e.statusCode)) await db.from('push_subs').delete().eq('endpoint', r.endpoint); }
+  }));
+  res.json({ inbox: ids.length, pushed });
+}));
 app.use('/api/admin', admin);
 
 app.listen(PORT, () => console.log('RQS en puerto ' + PORT));
